@@ -2,7 +2,7 @@
 
 - grype database built: 2026-11-30 06:29:54 +0000 UTC
 
-## Linux 7.4-rc4
+## Linux 7.4-rc5
 
 | Vulnerability | Severity | Version | Fixed In | Description |
 |---------------|----------|---------|----------|-------------|
