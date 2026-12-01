@@ -106,8 +106,7 @@ rt () {
 
 		#${git_bin} revert --no-edit xyz
 
-		#regenerate="enable"
-		if [ "x${regenerate}" = "xenable" ] ; then
+		if [ "x${regenerate_rt_patchset}" = "xenable" ] ; then
 			wget -c https://mirrors.edge.kernel.org/pub/linux/kernel/projects/rt/${KERNEL_REL}/older/patch-${rt_patch}.patch.xz
 			xzcat patch-${rt_patch}.patch.xz | patch -p1 || rt_cleanup
 			rm -f patch-${rt_patch}.patch.xz
