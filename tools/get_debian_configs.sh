@@ -11,11 +11,11 @@ SELECTED_DISTRO="forky"
 case "$SELECTED_DISTRO" in
 	forky)
 		KERNEL_BRANCH="7.3"
-		KERNEL_TAG="7.3.6-1"
+		KERNEL_TAG="7.3.8-1"
 		;;
 	sid)
 		KERNEL_BRANCH="7.3"
-		KERNEL_TAG="7.3.6-1"
+		KERNEL_TAG="7.3.8-1"
 		;;
 	exp)
 		KERNEL_BRANCH="7.4"
