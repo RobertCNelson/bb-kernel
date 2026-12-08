@@ -27,20 +27,29 @@ toolchain_version="13"
 #Wireless:
 #https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git
 WIRELESS_REGDB="2026-09-03"
+#regenerate_wireless_regdb=enable
+
+#https://mirrors.edge.kernel.org/pub/linux/kernel/projects/rt/6.6/
+kernel_rt=".163-rt85"
+#regenerate_rt_patchset=enable
 
 #Kernel
 linux_repo="https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux.git"
 linux_stable_repo="https://kernel.googlesource.com/pub/scm/linux/kernel/git/stable/linux.git"
 #
 KERNEL_REL=6.6
-KERNEL_TAG=${KERNEL_REL}.161
-#https://mirrors.edge.kernel.org/pub/linux/kernel/projects/rt/6.6/
-kernel_rt=".161-rt83"
+KERNEL_TAG=${KERNEL_REL}.163
 #Kernel Build
-BUILD=${build_prefix}57
+BUILD=${build_prefix}57.1
 
 #git branch
 BRANCH="${branch_prefix}${KERNEL_REL}${branch_postfix}"
 
 DISTRO=xross
+
+# Patch Updates:
+BeagleBoard_DeviceTrees_branch="v6.6.x"
+#regenerate_BeagleBoard_DeviceTrees=enable
+rpi_backports="rpi-6.6.y"
+#regenerate_rpi_backports=enable
 #
