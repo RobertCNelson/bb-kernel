@@ -174,8 +174,7 @@ rt () {
 
 		#${git_bin} revert --no-edit xyz
 
-		#regenerate="enable"
-		if [ "x${regenerate}" = "xenable" ] ; then
+		if [ "x${regenerate_rt_patchset}" = "xenable" ] ; then
 			wget -c https://mirrors.edge.kernel.org/pub/linux/kernel/projects/rt/${KERNEL_REL}/older/patch-${rt_patch}.patch.xz
 			xzcat patch-${rt_patch}.patch.xz | patch -p1 || rt_cleanup
 			rm -f patch-${rt_patch}.patch.xz
@@ -193,8 +192,7 @@ rt () {
 
 wireless_regdb () {
 	#https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git
-	#regenerate="enable"
-	if [ "x${regenerate}" = "xenable" ] ; then
+	if [ "x${regenerate_wireless_regdb}" = "xenable" ] ; then
 		cd ../
 		if [ -d ./src ] ; then
 			rm -rf ./src || true
@@ -285,11 +283,10 @@ regenerate_arm_dtbo_list () {
 }
 
 beagleboard_dtbs () {
-	branch="v6.1.x"
+	branch="${BeagleBoard_DeviceTrees_branch}"
 	https_repo="https://github.com/beagleboard/BeagleBoard-DeviceTrees.git"
 	work_dir="BeagleBoard-DeviceTrees"
-	#regenerate="enable"
-	if [ "x${regenerate}" = "xenable" ] ; then
+	if [ "x${regenerate_BeagleBoard_DeviceTrees}" = "xenable" ] ; then
 		cd ../
 		if [ -d ./${work_dir} ] ; then
 			rm -rf ./${work_dir} || true
@@ -530,14 +527,17 @@ backports () {
 		${git} "${DIR}/patches/mainline/ite-it66121/0018-drm-bridge-ite66121-Register-HPD-interrupt-handler-o.patch"
 	fi
 
-	backport_tag="rpi-6.1.y"
+	backport_tag="${rpi_backports}"
 
 	subsystem="rpi-backports"
-	#regenerate="enable"
-	if [ "x${regenerate}" = "xenable" ] ; then
+	if [ "x${regenerate_rpi_backports}" = "xenable" ] ; then
 		pre_rpibackports
 
+		#cp -v ~/linux-rpi/drivers/gpu/drm/panel/panel-ilitek-ili9881c.c ./drivers/gpu/drm/panel/
 		cp -v ~/linux-rpi/drivers/input/touchscreen/edt-ft5x06.c ./drivers/input/touchscreen/
+		#cp -v ~/linux-rpi/drivers/input/touchscreen/goodix.c ./drivers/input/touchscreen/
+		#cp -v ~/linux-rpi/drivers/input/touchscreen/goodix.h ./drivers/input/touchscreen/
+		#cp -v ~/linux-rpi/drivers/regulator/rpi-panel-v2-regulator.c ./drivers/regulator/
 
 		post_rpibackports
 	else
