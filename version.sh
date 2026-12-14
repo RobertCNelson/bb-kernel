@@ -30,7 +30,7 @@ WIRELESS_REGDB="2026-09-03"
 #regenerate_wireless_regdb=enable
 
 #https://mirrors.edge.kernel.org/pub/linux/kernel/projects/rt/6.12/
-kernel_rt=".119-rt25"
+kernel_rt=".121-rt26"
 #regenerate_rt_patchset=enable
 
 #Kernel
@@ -38,9 +38,9 @@ linux_repo="https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/li
 linux_stable_repo="https://kernel.googlesource.com/pub/scm/linux/kernel/git/stable/linux.git"
 #
 KERNEL_REL=6.12
-KERNEL_TAG=${KERNEL_REL}.119
+KERNEL_TAG=${KERNEL_REL}.121
 #Kernel Build
-BUILD=${build_prefix}76
+BUILD=${build_prefix}76.1
 
 #git branch
 BRANCH="${branch_prefix}${KERNEL_REL}${branch_postfix}"
