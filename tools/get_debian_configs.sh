@@ -20,7 +20,7 @@ case "$SELECTED_DISTRO" in
 	exp)
 		KERNEL_BRANCH="7.4"
 		#KERNEL_TAG="7.2.3-1~exp1"
-		KERNEL_TAG="7.4~rc4-1~exp1"
+		KERNEL_TAG="7.4~rc6-1~exp1"
 		;;
 	*)
 		echo "Error: Invalid selection. Choose 'forky', 'sid', or 'exp'."
