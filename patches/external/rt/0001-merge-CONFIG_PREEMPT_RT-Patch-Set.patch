@@ -1,9 +1,9 @@
-From 992931c2a54fc5f359c8651e718b92f04bcf434e Mon Sep 17 00:00:00 2001
+From 951941ad9fb6970a651f9e341693f3a930af1a03 Mon Sep 17 00:00:00 2001
 From: Robert Nelson <robertcnelson@gmail.com>
-Date: Tue, 8 Dec 2026 11:19:00 -0600
+Date: Mon, 14 Dec 2026 13:48:38 -0600
 Subject: [PATCH] merge: CONFIG_PREEMPT_RT Patch Set
 
-patch-6.6.163-rt85.patch.xz
+patch-6.6.164-rt86.patch.xz
 
 Signed-off-by: Robert Nelson <robertcnelson@gmail.com>
 ---
@@ -90,7 +90,6 @@ Signed-off-by: Robert Nelson <robertcnelson@gmail.com>
  drivers/tty/serial/pmac_zilog.c               |   52 +-
  drivers/tty/serial/pxa.c                      |   30 +-
  drivers/tty/serial/qcom_geni_serial.c         |    8 +-
- drivers/tty/serial/rda-uart.c                 |   34 +-
  drivers/tty/serial/rp2.c                      |   20 +-
  drivers/tty/serial/sa1100.c                   |   20 +-
  drivers/tty/serial/samsung_tty.c              |    8 +
@@ -170,7 +169,7 @@ Signed-off-by: Robert Nelson <robertcnelson@gmail.com>
  net/core/dev.c                                |  217 ++-
  net/core/skbuff.c                             |    4 +-
  net/ipv6/route.c                              |   13 +-
- 163 files changed, 5115 insertions(+), 1524 deletions(-)
+ 162 files changed, 5098 insertions(+), 1507 deletions(-)
  create mode 100644 kernel/printk/nbcon.c
 
 diff --git a/arch/arm/Kconfig b/arch/arm/Kconfig
@@ -434,7 +433,7 @@ index 7e8773a2d99d..9fde36fcb80c 100644
  EXPORT_SYMBOL(kernel_neon_end);
  
 diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
-index fc29ac6bad57..5eaa6d413af5 100644
+index 1b534385c7fb..2f4f9d42a27a 100644
 --- a/arch/arm64/Kconfig
 +++ b/arch/arm64/Kconfig
 @@ -97,6 +97,7 @@ config ARM64
@@ -898,7 +897,7 @@ index 5db34356328c..504728b8a5a0 100644
  		raw_local_irq_disable();
  	}
 diff --git a/drivers/block/zram/zram_drv.c b/drivers/block/zram/zram_drv.c
-index 451908dd2d67..e34dad23959e 100644
+index 3e7e0d6eaa32..8c228403e4c0 100644
 --- a/drivers/block/zram/zram_drv.c
 +++ b/drivers/block/zram/zram_drv.c
 @@ -57,6 +57,41 @@ static void zram_free_page(struct zram *zram, size_t index);
@@ -951,7 +950,7 @@ index 451908dd2d67..e34dad23959e 100644
  
  static inline bool init_done(struct zram *zram)
  {
-@@ -1277,6 +1313,7 @@ static bool zram_meta_alloc(struct zram *zram, u64 disksize)
+@@ -1278,6 +1314,7 @@ static bool zram_meta_alloc(struct zram *zram, u64 disksize)
  
  	if (!huge_class_size)
  		huge_class_size = zs_huge_class_size(zram->mem_pool);
@@ -6357,147 +6356,6 @@ index 4f77b253b16e..bc397b05bc91 100644
  
  	m_irq_status = readl(uport->membase + SE_GENI_M_IRQ_STATUS);
  	s_irq_status = readl(uport->membase + SE_GENI_S_IRQ_STATUS);
-diff --git a/drivers/tty/serial/rda-uart.c b/drivers/tty/serial/rda-uart.c
-index be5c842b5ba9..d824c8318f33 100644
---- a/drivers/tty/serial/rda-uart.c
-+++ b/drivers/tty/serial/rda-uart.c
-@@ -139,12 +139,12 @@ static unsigned int rda_uart_tx_empty(struct uart_port *port)
- 	unsigned int ret;
- 	u32 val;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 
- 	val = rda_uart_read(port, RDA_UART_STATUS);
- 	ret = (val & RDA_UART_TX_FIFO_MASK) ? TIOCSER_TEMT : 0;
- 
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- 
- 	return ret;
- }
-@@ -246,7 +246,7 @@ static void rda_uart_set_termios(struct uart_port *port,
- 	unsigned int baud;
- 	u32 irq_mask;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 
- 	baud = uart_get_baud_rate(port, termios, old, 9600, port->uartclk / 4);
- 	rda_uart_change_baudrate(rda_port, baud);
-@@ -325,7 +325,7 @@ static void rda_uart_set_termios(struct uart_port *port,
- 	/* update the per-port timeout */
- 	uart_update_timeout(port, termios->c_cflag, baud);
- 
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- }
- 
- static void rda_uart_send_chars(struct uart_port *port)
-@@ -408,7 +408,7 @@ static irqreturn_t rda_interrupt(int irq, void *dev_id)
- 	unsigned long flags;
- 	u32 val, irq_mask;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 
- 	/* Clear IRQ cause */
- 	val = rda_uart_read(port, RDA_UART_IRQ_CAUSE);
-@@ -425,7 +425,7 @@ static irqreturn_t rda_interrupt(int irq, void *dev_id)
- 		rda_uart_send_chars(port);
- 	}
- 
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- 
- 	return IRQ_HANDLED;
- }
-@@ -436,16 +436,16 @@ static int rda_uart_startup(struct uart_port *port)
- 	int ret;
- 	u32 val;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 	rda_uart_write(port, 0, RDA_UART_IRQ_MASK);
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- 
- 	ret = request_irq(port->irq, rda_interrupt, IRQF_NO_SUSPEND,
- 			  "rda-uart", port);
- 	if (ret)
- 		return ret;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 
- 	val = rda_uart_read(port, RDA_UART_CTRL);
- 	val |= RDA_UART_ENABLE;
-@@ -456,7 +456,7 @@ static int rda_uart_startup(struct uart_port *port)
- 	val |= (RDA_UART_RX_DATA_AVAILABLE | RDA_UART_RX_TIMEOUT);
- 	rda_uart_write(port, val, RDA_UART_IRQ_MASK);
- 
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- 
- 	return 0;
- }
-@@ -466,7 +466,7 @@ static void rda_uart_shutdown(struct uart_port *port)
- 	unsigned long flags;
- 	u32 val;
- 
--	spin_lock_irqsave(&port->lock, flags);
-+	uart_port_lock_irqsave(port, &flags);
- 
- 	rda_uart_stop_tx(port);
- 	rda_uart_stop_rx(port);
-@@ -475,7 +475,7 @@ static void rda_uart_shutdown(struct uart_port *port)
- 	val &= ~RDA_UART_ENABLE;
- 	rda_uart_write(port, val, RDA_UART_CTRL);
- 
--	spin_unlock_irqrestore(&port->lock, flags);
-+	uart_port_unlock_irqrestore(port, flags);
- }
- 
- static const char *rda_uart_type(struct uart_port *port)
-@@ -515,7 +515,7 @@ static void rda_uart_config_port(struct uart_port *port, int flags)
- 		rda_uart_request_port(port);
- 	}
- 
--	spin_lock_irqsave(&port->lock, irq_flags);
-+	uart_port_lock_irqsave(port, &irq_flags);
- 
- 	/* Clear mask, so no surprise interrupts. */
- 	rda_uart_write(port, 0, RDA_UART_IRQ_MASK);
-@@ -523,7 +523,7 @@ static void rda_uart_config_port(struct uart_port *port, int flags)
- 	/* Clear status register */
- 	rda_uart_write(port, 0, RDA_UART_STATUS);
- 
--	spin_unlock_irqrestore(&port->lock, irq_flags);
-+	uart_port_unlock_irqrestore(port, irq_flags);
- }
- 
- static void rda_uart_release_port(struct uart_port *port)
-@@ -597,9 +597,9 @@ static void rda_uart_port_write(struct uart_port *port, const char *s,
- 	if (port->sysrq) {
- 		locked = 0;
- 	} else if (oops_in_progress) {
--		locked = spin_trylock(&port->lock);
-+		locked = uart_port_trylock(port);
- 	} else {
--		spin_lock(&port->lock);
-+		uart_port_lock(port);
- 		locked = 1;
- 	}
- 
-@@ -615,7 +615,7 @@ static void rda_uart_port_write(struct uart_port *port, const char *s,
- 	rda_uart_write(port, old_irq_mask, RDA_UART_IRQ_MASK);
- 
- 	if (locked)
--		spin_unlock(&port->lock);
-+		uart_port_unlock(port);
- 
- 	local_irq_restore(flags);
- }
 diff --git a/drivers/tty/serial/rp2.c b/drivers/tty/serial/rp2.c
 index 5a1de6044b38..45be2b88168e 100644
 --- a/drivers/tty/serial/rp2.c
@@ -6658,7 +6516,7 @@ index ad011f1e2f4d..be7bcd75d9f4 100644
  
  static const char *sa1100_type(struct uart_port *port)
 diff --git a/drivers/tty/serial/samsung_tty.c b/drivers/tty/serial/samsung_tty.c
-index a9bafe94a1f1..3a6a66c326a6 100644
+index 6959d3f02031..33f4b9a90817 100644
 --- a/drivers/tty/serial/samsung_tty.c
 +++ b/drivers/tty/serial/samsung_tty.c
 @@ -245,8 +245,11 @@ static void s3c24xx_serial_rx_enable(struct uart_port *port)
@@ -7249,7 +7107,7 @@ index a21c28707703..a871acc51c70 100644
  out:
  	pm_runtime_mark_last_busy(dev);
 diff --git a/drivers/tty/serial/serial_txx9.c b/drivers/tty/serial/serial_txx9.c
-index be08fb6f749c..eaa980722455 100644
+index 0c7267d78545..b908cf8ade3c 100644
 --- a/drivers/tty/serial/serial_txx9.c
 +++ b/drivers/tty/serial/serial_txx9.c
 @@ -335,13 +335,13 @@ static irqreturn_t serial_txx9_interrupt(int irq, void *dev_id)
@@ -7347,7 +7205,7 @@ index be08fb6f749c..eaa980722455 100644
  
  static void
 diff --git a/drivers/tty/serial/sh-sci.c b/drivers/tty/serial/sh-sci.c
-index 4becdd1b90f9..f04692259f2a 100644
+index dfc6875332dc..f25af88dec94 100644
 --- a/drivers/tty/serial/sh-sci.c
 +++ b/drivers/tty/serial/sh-sci.c
 @@ -1227,7 +1227,7 @@ static void sci_dma_tx_complete(void *arg)
@@ -9159,10 +9017,10 @@ index 7f83d2780017..84652f530136 100644
  
  	return uart_resume_port(cdns_uart->cdns_uart_driver, port);
 diff --git a/drivers/tty/tty_io.c b/drivers/tty/tty_io.c
-index 817370cc4165..abf6526adb80 100644
+index f2905f864842..e7745eae670e 100644
 --- a/drivers/tty/tty_io.c
 +++ b/drivers/tty/tty_io.c
-@@ -3565,8 +3565,15 @@ static ssize_t show_cons_active(struct device *dev,
+@@ -3564,8 +3564,15 @@ static ssize_t show_cons_active(struct device *dev,
  	for_each_console(c) {
  		if (!c->device)
  			continue;
@@ -9497,10 +9355,10 @@ index 2d1dd4a86e49..abe2840ee5c7 100644
  
  static inline struct task_struct *this_cpu_ksoftirqd(void)
 diff --git a/include/linux/netdevice.h b/include/linux/netdevice.h
-index 61f1a64b7229..e5270bf0e4ea 100644
+index 87f4e1f6e435..9c86beb667a7 100644
 --- a/include/linux/netdevice.h
 +++ b/include/linux/netdevice.h
-@@ -3365,6 +3365,7 @@ static inline void dev_xmit_recursion_dec(void)
+@@ -3370,6 +3370,7 @@ static inline void dev_xmit_recursion_dec(void)
  	__this_cpu_dec(softnet_data.xmit.recursion);
  }
  
@@ -10468,10 +10326,10 @@ index d1473c624105..c7196de838ed 100644
  			ww_mutex_set_context_fastpath(lock, ww_ctx);
  		return 0;
 diff --git a/kernel/panic.c b/kernel/panic.c
-index d7973e975474..762e2fc4d478 100644
+index 3698d2f8c925..ba9cddeaac38 100644
 --- a/kernel/panic.c
 +++ b/kernel/panic.c
-@@ -366,6 +366,8 @@ void panic(const char *fmt, ...)
+@@ -367,6 +367,8 @@ void panic(const char *fmt, ...)
  	 */
  	atomic_notifier_call_chain(&panic_notifier_list, 0, buf);
  
@@ -10480,7 +10338,7 @@ index d7973e975474..762e2fc4d478 100644
  	panic_print_sys_info(false);
  
  	kmsg_dump(KMSG_DUMP_PANIC);
-@@ -449,6 +451,7 @@ void panic(const char *fmt, ...)
+@@ -450,6 +452,7 @@ void panic(const char *fmt, ...)
  	 * Explicitly flush the kernel log buffer one last time.
  	 */
  	console_flush_on_panic(CONSOLE_FLUSH_PENDING);
@@ -10488,7 +10346,7 @@ index d7973e975474..762e2fc4d478 100644
  
  	local_irq_enable();
  	for (i = 0; ; i += PANIC_TIMER_STEP) {
-@@ -627,6 +630,7 @@ bool oops_may_print(void)
+@@ -628,6 +631,7 @@ bool oops_may_print(void)
   */
  void oops_enter(void)
  {
@@ -10496,7 +10354,7 @@ index d7973e975474..762e2fc4d478 100644
  	tracing_off();
  	/* can't trust the integrity of the kernel anymore: */
  	debug_locks_off();
-@@ -649,6 +653,7 @@ void oops_exit(void)
+@@ -650,6 +654,7 @@ void oops_exit(void)
  {
  	do_oops_enter_exit();
  	print_oops_end_marker();
@@ -10504,7 +10362,7 @@ index d7973e975474..762e2fc4d478 100644
  	kmsg_dump(KMSG_DUMP_OOPS);
  }
  
-@@ -660,6 +665,8 @@ struct warn_args {
+@@ -661,6 +666,8 @@ struct warn_args {
  void __warn(const char *file, int line, void *caller, unsigned taint,
  	    struct pt_regs *regs, struct warn_args *args)
  {
@@ -10513,7 +10371,7 @@ index d7973e975474..762e2fc4d478 100644
  	disable_trace_on_warning();
  
  	if (file)
-@@ -690,6 +697,8 @@ void __warn(const char *file, int line, void *caller, unsigned taint,
+@@ -691,6 +698,8 @@ void __warn(const char *file, int line, void *caller, unsigned taint,
  
  	/* Just a warning, don't kill lockdep. */
  	add_taint(taint, LOCKDEP_STILL_OK);
@@ -14209,7 +14067,7 @@ index aab91040b83b..cfbbfc09bbf7 100644
  
  static void print_cpu_stall(unsigned long gps)
 diff --git a/kernel/sched/core.c b/kernel/sched/core.c
-index ae0638510904..604b0406f8ae 100644
+index bac0a0c819fe..ad9fd5171ee7 100644
 --- a/kernel/sched/core.c
 +++ b/kernel/sched/core.c
 @@ -911,14 +911,15 @@ static inline void hrtick_rq_init(struct rq *rq)
@@ -14317,7 +14175,7 @@ index ae0638510904..604b0406f8ae 100644
  		smp_send_reschedule(cpu);
  	else
  		trace_sched_wake_idle_without_ipi(cpu);
-@@ -6745,10 +6765,14 @@ void __noreturn do_task_dead(void)
+@@ -6743,10 +6763,14 @@ void __noreturn do_task_dead(void)
  
  static inline void sched_submit_work(struct task_struct *tsk)
  {
@@ -14334,7 +14192,7 @@ index ae0638510904..604b0406f8ae 100644
  
  	task_flags = tsk->flags;
  	/*
-@@ -6774,6 +6798,8 @@ static inline void sched_submit_work(struct task_struct *tsk)
+@@ -6772,6 +6796,8 @@ static inline void sched_submit_work(struct task_struct *tsk)
  	 * make sure to submit it to avoid deadlocks.
  	 */
  	blk_flush_plug(tsk->plug, true);
@@ -14343,7 +14201,7 @@ index ae0638510904..604b0406f8ae 100644
  }
  
  static void sched_update_worker(struct task_struct *tsk)
-@@ -6786,16 +6812,26 @@ static void sched_update_worker(struct task_struct *tsk)
+@@ -6784,16 +6810,26 @@ static void sched_update_worker(struct task_struct *tsk)
  	}
  }
  
@@ -14375,7 +14233,7 @@ index ae0638510904..604b0406f8ae 100644
  	sched_update_worker(tsk);
  }
  EXPORT_SYMBOL(schedule);
-@@ -6859,11 +6895,7 @@ void __sched schedule_preempt_disabled(void)
+@@ -6857,11 +6893,7 @@ void __sched schedule_preempt_disabled(void)
  #ifdef CONFIG_PREEMPT_RT
  void __sched notrace schedule_rtlock(void)
  {
@@ -14388,7 +14246,7 @@ index ae0638510904..604b0406f8ae 100644
  }
  NOKPROBE_SYMBOL(schedule_rtlock);
  #endif
-@@ -7059,6 +7091,32 @@ static void __setscheduler_prio(struct task_struct *p, int prio)
+@@ -7057,6 +7089,32 @@ static void __setscheduler_prio(struct task_struct *p, int prio)
  
  #ifdef CONFIG_RT_MUTEXES
  
@@ -14672,10 +14530,10 @@ index 46d2250b7235..2b57531cbd53 100644
  		rd->rto_cpu = -1;
  
 diff --git a/kernel/sched/sched.h b/kernel/sched/sched.h
-index 47aebf155c3a..5298f4ed0b7b 100644
+index 688c35934bec..d1afab52ef87 100644
 --- a/kernel/sched/sched.h
 +++ b/kernel/sched/sched.h
-@@ -2451,6 +2451,7 @@ extern void init_sched_fair_class(void);
+@@ -2470,6 +2470,7 @@ extern void init_sched_fair_class(void);
  extern void reweight_task(struct task_struct *p, const struct load_weight *lw);
  
  extern void resched_curr(struct rq *rq);
@@ -14976,7 +14834,7 @@ index 448ee37ae245..6816eca297d7 100644
  		need_resched = 'p';
  		break;
 diff --git a/net/core/dev.c b/net/core/dev.c
-index 95beb4b402d0..3a8d9c3dc0e3 100644
+index 14b12d745270..9a0abcfa81ed 100644
 --- a/net/core/dev.c
 +++ b/net/core/dev.c
 @@ -78,6 +78,7 @@
@@ -15153,7 +15011,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  
  	dev_core_stats_rx_dropped_inc(skb->dev);
  	kfree_skb_reason(skb, reason);
-@@ -6025,7 +6072,7 @@ static void flush_backlog(struct work_struct *work)
+@@ -6030,7 +6077,7 @@ static void flush_backlog(struct work_struct *work)
  	local_bh_disable();
  	sd = this_cpu_ptr(&softnet_data);
  
@@ -15162,7 +15020,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  	skb_queue_walk_safe(&sd->input_pkt_queue, skb, tmp) {
  		if (skb->dev->reg_state == NETREG_UNREGISTERING) {
  			__skb_unlink(skb, &sd->input_pkt_queue);
-@@ -6033,7 +6080,7 @@ static void flush_backlog(struct work_struct *work)
+@@ -6038,7 +6085,7 @@ static void flush_backlog(struct work_struct *work)
  			input_queue_head_incr(sd);
  		}
  	}
@@ -15171,7 +15029,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  
  	skb_queue_walk_safe(&sd->process_queue, skb, tmp) {
  		if (skb->dev->reg_state == NETREG_UNREGISTERING) {
-@@ -6051,14 +6098,14 @@ static bool flush_required(int cpu)
+@@ -6056,14 +6103,14 @@ static bool flush_required(int cpu)
  	struct softnet_data *sd = &per_cpu(softnet_data, cpu);
  	bool do_flush;
  
@@ -15188,7 +15046,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  
  	return do_flush;
  #endif
-@@ -6124,7 +6171,7 @@ static void net_rps_action_and_irq_enable(struct softnet_data *sd)
+@@ -6129,7 +6176,7 @@ static void net_rps_action_and_irq_enable(struct softnet_data *sd)
  #ifdef CONFIG_RPS
  	struct softnet_data *remsd = sd->rps_ipi_list;
  
@@ -15197,7 +15055,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  		sd->rps_ipi_list = NULL;
  
  		local_irq_enable();
-@@ -6139,7 +6186,7 @@ static void net_rps_action_and_irq_enable(struct softnet_data *sd)
+@@ -6144,7 +6191,7 @@ static void net_rps_action_and_irq_enable(struct softnet_data *sd)
  static bool sd_has_rps_ipi_waiting(struct softnet_data *sd)
  {
  #ifdef CONFIG_RPS
@@ -15206,7 +15064,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  #else
  	return false;
  #endif
-@@ -6173,7 +6220,7 @@ static int process_backlog(struct napi_struct *napi, int quota)
+@@ -6178,7 +6225,7 @@ static int process_backlog(struct napi_struct *napi, int quota)
  
  		}
  
@@ -15215,7 +15073,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  		if (skb_queue_empty(&sd->input_pkt_queue)) {
  			/*
  			 * Inline a custom version of __napi_complete().
-@@ -6183,13 +6230,13 @@ static int process_backlog(struct napi_struct *napi, int quota)
+@@ -6188,13 +6235,13 @@ static int process_backlog(struct napi_struct *napi, int quota)
  			 * We can use a plain write instead of clear_bit(),
  			 * and we dont need an smp_mb() memory barrier.
  			 */
@@ -15231,7 +15089,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  	}
  
  	return work;
-@@ -6806,8 +6853,6 @@ static int napi_poll(struct napi_struct *n, struct list_head *repoll)
+@@ -6811,8 +6858,6 @@ static int napi_poll(struct napi_struct *n, struct list_head *repoll)
  
  static int napi_thread_wait(struct napi_struct *napi)
  {
@@ -15240,7 +15098,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  	set_current_state(TASK_INTERRUPTIBLE);
  
  	while (!kthread_should_stop()) {
-@@ -6816,15 +6861,13 @@ static int napi_thread_wait(struct napi_struct *napi)
+@@ -6821,15 +6866,13 @@ static int napi_thread_wait(struct napi_struct *napi)
  		 * Testing SCHED bit is not enough because SCHED bit might be
  		 * set by some other busy poll thread or by napi_disable().
  		 */
@@ -15257,7 +15115,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  		set_current_state(TASK_INTERRUPTIBLE);
  	}
  	__set_current_state(TASK_RUNNING);
-@@ -6853,43 +6896,48 @@ static void skb_defer_free_flush(struct softnet_data *sd)
+@@ -6858,43 +6901,48 @@ static void skb_defer_free_flush(struct softnet_data *sd)
  	}
  }
  
@@ -15333,7 +15191,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  	return 0;
  }
  
-@@ -11597,7 +11645,7 @@ static int dev_cpu_dead(unsigned int oldcpu)
+@@ -11612,7 +11660,7 @@ static int dev_cpu_dead(unsigned int oldcpu)
  
  		list_del_init(&napi->poll_list);
  		if (napi->poll == process_backlog)
@@ -15342,7 +15200,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  		else
  			____napi_schedule(sd, napi);
  	}
-@@ -11605,12 +11653,14 @@ static int dev_cpu_dead(unsigned int oldcpu)
+@@ -11620,12 +11668,14 @@ static int dev_cpu_dead(unsigned int oldcpu)
  	raise_softirq_irqoff(NET_TX_SOFTIRQ);
  	local_irq_enable();
  
@@ -15361,7 +15219,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  
  	/* Process offline CPU's input_pkt_queue */
  	while ((skb = __skb_dequeue(&oldsd->process_queue))) {
-@@ -11953,6 +12003,38 @@ static struct pernet_operations __net_initdata default_device_ops = {
+@@ -11989,6 +12039,38 @@ static struct pernet_operations __net_initdata default_device_ops = {
   *
   */
  
@@ -15400,7 +15258,7 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  /*
   *       This is called single threaded during boot, so no need
   *       to take the rtnl semaphore.
-@@ -12003,7 +12085,10 @@ static int __init net_dev_init(void)
+@@ -12039,7 +12121,10 @@ static int __init net_dev_init(void)
  		init_gro_hash(&sd->backlog);
  		sd->backlog.poll = process_backlog;
  		sd->backlog.weight = weight_p;
@@ -15412,10 +15270,10 @@ index 95beb4b402d0..3a8d9c3dc0e3 100644
  	dev_boot_phase = 0;
  
 diff --git a/net/core/skbuff.c b/net/core/skbuff.c
-index 74d24551fd8d..bd74119e9aa0 100644
+index ef8e2c8fa028..15c08adc4db1 100644
 --- a/net/core/skbuff.c
 +++ b/net/core/skbuff.c
-@@ -6930,8 +6930,8 @@ nodefer:	__kfree_skb(skb);
+@@ -6953,8 +6953,8 @@ nodefer:	__kfree_skb(skb);
  	/* Make sure to trigger NET_RX_SOFTIRQ on the remote CPU
  	 * if we are unlucky enough (this seems very unlikely).
  	 */
@@ -15427,10 +15285,10 @@ index 74d24551fd8d..bd74119e9aa0 100644
  
  static void skb_splice_csum_page(struct sk_buff *skb, struct page *page,
 diff --git a/net/ipv6/route.c b/net/ipv6/route.c
-index 970af77d5846..4171c3e48bbb 100644
+index 03d323d693e4..77fd35e07d26 100644
 --- a/net/ipv6/route.c
 +++ b/net/ipv6/route.c
-@@ -1476,7 +1476,18 @@ static struct rt6_info *rt6_make_pcpu_route(struct net *net,
+@@ -1482,7 +1482,18 @@ static struct rt6_info *rt6_make_pcpu_route(struct net *net,
  
  	p = this_cpu_ptr(res->nh->rt6i_pcpu);
  	prev = cmpxchg(p, NULL, pcpu_rt);
