@@ -12,10 +12,8 @@ if [ -e ${DIR}/version.sh ]; then
 
 	FILE="known_vulnerabilities.md"
 
-	# "## Linux 6.12.119" -> 6.12.119
 	KERNEL=$(sed -n 's/^## Linux //p' "$FILE" | head -n 1)
 
-	# "- grype database built: 2026-12-08 06:21:43 +0000 UTC" -> 2026-12-08
 	DATE=$(sed -n 's/^- grype database built: //p' "$FILE" | head -n 1 | awk '{print $1}')
 
 	if [ -z "$KERNEL" ] || [ -z "$DATE" ]; then
