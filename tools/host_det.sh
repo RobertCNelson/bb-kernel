@@ -512,7 +512,7 @@ debian_regs () {
 			#http://packages.linuxmint.com/index.php
 			deb_distro="noble"
 			;;
-		alfa)
+		adrien)
 			#23
 			#http://packages.linuxmint.com/index.php
 			deb_distro="resolute"
