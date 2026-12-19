@@ -473,47 +473,47 @@ debian_regs () {
 			deb_distro="focal"
 			;;
 		vanessa)
-			#21
+			#Linux Mint 21
 			#http://packages.linuxmint.com/index.php
 			deb_distro="jammy"
 			;;
 		vera)
-			#21.1
+			#Linux Mint 21.1
 			#http://packages.linuxmint.com/index.php
 			deb_distro="jammy"
 			;;
 		victoria)
-			#21.2
+			#Linux Mint 21.2
 			#http://packages.linuxmint.com/index.php
 			deb_distro="jammy"
 			;;
 		virginia)
-			#21.3
+			#Linux Mint 21.3
 			#http://packages.linuxmint.com/index.php
 			deb_distro="jammy"
 			;;
 		wilma)
-			#22
+			#Linux Mint 22
 			#http://packages.linuxmint.com/index.php
 			deb_distro="noble"
 			;;
 		xia)
-			#22.1
+			#Linux Mint 22.1
 			#http://packages.linuxmint.com/index.php
 			deb_distro="noble"
 			;;
 		zara)
-			#22.2
+			#Linux Mint 22.2
 			#http://packages.linuxmint.com/index.php
 			deb_distro="noble"
 			;;
 		zena)
-			#22.3
+			#Linux Mint 22.3
 			#http://packages.linuxmint.com/index.php
 			deb_distro="noble"
 			;;
-		alfa)
-			#23
+		adrien)
+			#Linux Mint 27
 			#http://packages.linuxmint.com/index.php
 			deb_distro="resolute"
 			;;
