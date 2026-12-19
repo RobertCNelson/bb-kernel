@@ -409,6 +409,7 @@ beagleboard_dtbs () {
 		device="k3-j721e-beagleboneai64-uart-uart2" ; k3_dtbo_makefile_append
 
 		#K3 Devices
+		device="k3-am6254-boneblack-wireless2.dtb" ; k3_dtb_makefile_append
 		device="k3-am625-sancloud-bbe-2.dtb" ; k3_dtb_makefile_append
 
 		${git_bin} add -f arch/arm/boot/dts/
