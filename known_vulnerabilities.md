@@ -1,8 +1,8 @@
 # Known Vulnerabilities
 
-- grype database built: 2026-12-19 06:18:18 +0000 UTC
+- grype database built: 2026-12-21 06:26:26 +0000 UTC
 
-## Linux 6.18.69
+## Linux 6.18.70
 
 | Vulnerability | Severity | Fixed In | Description |
 |---------------|----------|----------|-------------|
