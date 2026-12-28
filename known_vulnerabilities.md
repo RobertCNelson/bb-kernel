@@ -1,8 +1,8 @@
 # Known Vulnerabilities
 
-- grype database built: 2026-12-21 06:26:26 +0000 UTC
+- grype database built: 2026-12-28 06:27:11 +0000 UTC
 
-## Linux 6.18.70
+## Linux 6.18.71
 
 | Vulnerability | Severity | Fixed In | Description |
 |---------------|----------|----------|-------------|
@@ -372,4 +372,6 @@
 | [CVE-2026-143784](https://security-tracker.debian.org/tracker/CVE-2026-143784) | Unknown | 6.2-rc1, 6.13-rc1, 6.19-rc1, 7.3.8, 7.4-rc4 | In the Linux kernel, the following vulnerability has been resolved:  Bluetooth: L2CAP: return LE credits from recvmsg under the conn lock  l2cap_chan_le_send_credits() allocates an ident from conn->tx |
 | [CVE-2026-145909](https://security-tracker.debian.org/tracker/CVE-2026-145909) | Unknown | 6.2-rc1, 6.7-rc1, 7.3.8, 7.4-rc3 | In the Linux kernel, the following vulnerability has been resolved:  smb: client: don't replay handle reopens inside SMB2_open()  cifs_reopen_file_retry() reopens a read's or write's handle with backo |
 | [CVE-2026-145915](https://security-tracker.debian.org/tracker/CVE-2026-145915) | Unknown | 7.3.8, 7.4-rc3 | In the Linux kernel, the following vulnerability has been resolved:  sched_ext: make DSQ iterator stay drained after NULL  nldsq_cursor_next_task() unlinks the iteration cursor when it reaches the end |
+| [CVE-2026-145929](https://security-tracker.debian.org/tracker/CVE-2026-145929) | Unknown | 7.2 | In the Linux kernel, the following vulnerability has been resolved:  KVM: arm64: Validate the offset to the mem access descriptor  Prevent the pKVM hypervisor from making assumptions that the endpoint |
+| [CVE-2026-145952](https://security-tracker.debian.org/tracker/CVE-2026-145952) | Critical | 7.3.7, 7.4 | In the Linux kernel, the following vulnerability has been resolved:  NFSv4/flexfiles: Hold a device node reference for layoutstats encoding  ff_layout_mirror_prepare_stats() records a stripe's device  |
 
